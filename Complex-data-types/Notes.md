@@ -164,3 +164,61 @@ resource "aws_iam_user" "staff" {
   }
 }
 ```
+
+# Challenge with the above approach
+
+One of the challenges of the above approach is that we have an ALL or NOTHING way
+
+Like in the above example, we will create aws_iam_user for all the members 
+listed in team object.
+
+This MAY not always be desired.
+Say we wanted to create the resource only when employee is active
+then we use for loops 
+
+# FOR Expression
+A for expression acts like a filter or a transformer. It takes your "Big List" (the variable) and creates a "Specific List" (a local) that the resource actually uses.
+
+Say the object is 
+
+```
+variable "team" {
+  type = map(object({
+    department = string
+    level = number
+    is_active  = bool
+  }))
+}
+```
+
+```
+team = {
+  "sarah" = { department = "engineering", level = 3, is_active = true }
+  "mike"  = { department = "sales",       level = 1, is_active = false }
+  "john" = { department = "sales",       level = 4 , is_active = true }
+}
+```
+
+Instead of sending var.team (or terraform.tfvars) straight to the resource, we create a "refined" version in locals.tf.
+
+```
+locals {
+  # Syntax: { for key, value in source : new_key => new_value if condition }
+  active_members = {
+    for name, user in var.team : name => user
+    if user.is_active == true
+  }
+}
+
+```
+
+Resource creation now 
+
+```
+resource "aws_iam_user" "staff" {
+  # We use the filtered local, NOT the raw variable #NOTE WE USE NOW LOCAL.ACTIVE_MEMBERS SINCE WE ARE MODIFYING THE PREVIOUS VAR.TEAM
+  for_each = local.active_members 
+
+  name = each.key
+}
+```
