@@ -123,3 +123,44 @@ resource "aws_s3_bucket" "my_buckets" {
 ```
 
 
+Generally we will use terraform.tfvars instead of variables in for_each.
+We will define the variable type with a default value in variables.tf and then 
+list the actual object in terraform.tfvars and then use locals.objectname in the for_each
+
+variables.tf
+```
+variable "team" {
+  type = map(object({
+    department = string
+    level      = number
+  }))
+}
+```
+
+terraform.tfvars
+
+```
+team = {
+  "sarah" = { department = "engineering", level = 3 }
+  "mike"  = { department = "sales",       level = 1 }
+  "john" = { department = "sales",       level = 4 }
+}
+
+```
+
+FOR_EACH usage 
+```
+resource "aws_iam_user" "staff" {
+  # Direct link to the variable
+  for_each = var.team
+
+  # 'each.key' is the name (sarah, mike)
+  name = each.key 
+
+  tags = {
+    # 'each.value' is the object ({department = "...", level = ...})
+    Dept  = each.value.department
+    Level = each.value.level
+  }
+}
+```
