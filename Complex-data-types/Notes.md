@@ -222,3 +222,40 @@ resource "aws_iam_user" "staff" {
   name = each.key
 }
 ```
+
+One can also change values like below 
+
+```
+locals {
+  prefixed_users = {
+    # We change 'name' to '"prod-${name}"' during the loop
+    for name, user in var.team : "prod-${name}" => user
+  }
+}
+
+```
+
+New map looks like 
+
+
+{
+  "prod-sarah" = { dept = "engineering", active = true  }
+  "prod-mike"  = { dept = "sales",       active = false }
+  "prod-anna"  = { dept = "engineering", active = false }
+}
+
+Resource creation is like 
+```
+resource "aws_iam_user" "staff" {
+  # We use our transformed local map
+  for_each = local.prefixed_users
+
+  # 'each.key' is now "prod-sarah", "prod-mike", etc.
+  name = each.key 
+
+  tags = {
+    # 'each.value' is still the same object: { dept = "...", active = ... }
+    Department = each.value.dept
+  }
+}
+```
